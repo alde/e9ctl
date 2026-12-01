@@ -1,0 +1,112 @@
+# e9ctl
+
+Configure the SOLAKAKA E9 MMO mouse on macOS. The vendor only ships a Windows
+installer and a WebHID page; this talks to the same onboard memory directly.
+
+## Build
+
+```bash
+make install        # release build into /usr/local/bin (PREFIX=... to change)
+make test
+```
+
+`make test` works around a Command Line Tools quirk: without Xcode, SwiftPM
+cannot find Swift Testing. See the comment in the [Makefile](Makefile).
+
+The mouse's config channel sits on its keyboard interface, so macOS requires
+**Input Monitoring** for whatever runs `e9ctl` (your terminal app): System Settings →
+Privacy & Security → Input Monitoring.
+
+## Use
+
+```bash
+e9ctl get status                  # what the mouse reports: DPI stage, polling rate, sensor
+e9ctl get buttons                 # button numbers and factory functions
+e9ctl get functions               # what a button can do
+e9ctl get keys                    # key names for key:<chord> and macros
+e9ctl get lighting-modes
+e9ctl defaults > e9.json          # vendor defaults as a starting point
+e9ctl apply -f e9.json --dry-run  # validate against the mouse, write nothing
+e9ctl apply -f e9.json            # write to onboard memory
+e9ctl reset --yes                 # factory reset
+```
+
+Settings live in the mouse, so `e9ctl` is only needed when changing them.
+
+## Output
+
+Output follows kubectl: `get` prints a table with upper-case headers and
+`<none>` for empty cells, `apply` prints one `<section> configured` line per
+section, and `-o json` gives JSON on both (lists are wrapped in `{"items": [...]}`).
+`apply -f -` reads the config from stdin.
+
+```console
+$ e9ctl get status
+CONNECTION   DPI-STAGE   POLLING-RATE   MAX-POLLING-RATE   LIGHTING             BATTERY   SENSOR
+usb          2           250Hz          1000Hz             colorful-streaming   <none>    3311
+
+$ e9ctl get status -o json | jq .pollingRate
+250
+```
+
+`apply -o json` includes the exact frames written to the mouse, in hex.
+
+### Terminal status (OSC 7501)
+
+`apply` and `reset` report progress with the
+[OSC 7501 Program Status Protocol](https://www.superlogical.com/rex/docs/build/program-status)
+(revision 0.4): `working` with a percentage while writing, then `done` or
+`error` before exiting, and `idle` if interrupted with Ctrl-C. Reports go to
+stderr and only when stderr is a terminal, so pipes, files and CI logs never
+see escape sequences, and stdout stays parseable. Terminals without support
+ignore them.
+
+## Config
+
+Every section is optional; only present sections are written.
+
+```json
+{
+  "buttons": {
+    "1": "key:f13",
+    "2": "key:⇧⌘4",
+    "8": "media:play-pause",
+    "10": "macro:burst"
+  },
+  "macros": {
+    "burst": { "mode": "repeat", "count": 3, "steps": ["tap:1@40", "tap:2@40"] }
+  },
+  "dpi": { "stages": [800, 1600, 3200], "active": 1 },
+  "pollingRate": 1000,
+  "liftOffMillimetres": 1,
+  "lighting": "breathing",
+  "power": { "sleepMinutes": 10, "wakeOnMove": true, "lightsOffWhileMoving": false },
+  "sensor": { "angleSnap": false, "motionSync": true, "rippleControl": false }
+}
+```
+
+Key chords take macOS symbols (`key:⇧⌘4`) or words (`key:cmd+shift+4`,
+with `ctrl`, `alt`/`option`, `shift`, `cmd`), or a mix. Output always uses the
+symbols, in menu order (⌃⌥⇧⌘).
+
+The firmware only accepts the whole button map at once and cannot report it
+back, so when `buttons` is present, any button you leave out reverts to its
+default. Button 13 (left click) cannot be remapped, and button 14 cannot run
+macros; the vendor driver enforces the same.
+
+Macro modes: `once`, `repeat` (with `count`), `loop`. Steps are `down:<key>`,
+`up:<key>`, `tap:<key>`, `wheel:up|down`, each with an optional `@<ms>` pause
+afterwards (max 4095).
+
+## Caveats
+
+- Reverse-engineered from the vendor's web driver; see [PROTOCOL.md](PROTOCOL.md).
+- The firmware ignores a command that reuses the previous sequence number, and
+  acknowledges it anyway. `e9ctl` starts each run at a random number, so roughly
+  one run in 256 may have its first command dropped. Re-running `apply` is
+  harmless.
+- Verified on hardware: polling rate (written, read back via `get status`,
+  restored) and button remapping (side button 1 to F13, confirmed from the
+  mouse's keyboard reports, restored). Lighting has only been written with its
+  current value. DPI, power, sensor tuning and macros follow the vendor code but
+  have not yet been tried on a real mouse.
