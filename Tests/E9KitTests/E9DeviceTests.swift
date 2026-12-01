@@ -74,7 +74,7 @@ struct E9DeviceTests {
     @Test func planUsesTheMouseSensorForValidation() throws {
         // A 0x11 sensor uses 100-DPI steps, so 850 is invalid there.
         let transport = FakeTransport(statusReport: [1, 0, 1, 0, 0, 0, 0, 1, 0x11])
-        let config = E9Config(dpi: DPIConfig(stages: [850], active: 0))
+        let config = E9Config(dpi: DPIConfig(stages: [850], activeStage: 1))
         #expect(throws: ParseError.self) { try E9Device(transport: transport, timing: .immediate).plan(config) }
         #expect(transport.sentFrames.isEmpty)
     }

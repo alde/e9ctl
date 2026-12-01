@@ -8,6 +8,7 @@ struct Get: ParsableCommand {
         abstract: "Display a resource: the mouse's status, or the names the config accepts.",
         discussion: """
             status          what the mouse reports (reads the mouse)
+            config          the saved config: what e9ctl last wrote to the mouse
             buttons         button numbers and their factory functions
             keys            key names for key:<chord> and macro steps
             functions       button functions
@@ -15,7 +16,7 @@ struct Get: ParsableCommand {
             """)
 
     enum Resource: String, ExpressibleByArgument, CaseIterable {
-        case status, buttons, keys, functions
+        case status, config, buttons, keys, functions
         case lightingModes = "lighting-modes"
     }
 
@@ -31,6 +32,7 @@ struct Get: ParsableCommand {
     private func listing() throws -> Listing {
         switch resource {
         case .status: return try StatusListing.read()
+        case .config: return try ConfigListing.read(from: .standard())
         case .buttons: return ButtonsListing.make()
         case .keys: return KeysListing.make()
         case .functions: return FunctionsListing.make()
@@ -132,5 +134,38 @@ enum LightingModesListing {
         let rows = LightingMode.allCases.map { Row(name: $0.name, code: Int($0.rawValue)) }
         let table = Table(headers: ["name", "code"], rows: rows.map { [$0.name, String($0.code)] })
         return Listing(table: table, json: ItemList(items: rows))
+    }
+}
+
+enum ConfigListing {
+    /// One row per stored value, keyed by a dotted path; `-o json` gives the config file itself.
+    static func read(from store: ConfigStore) throws -> Listing {
+        let config = try store.load()
+        let table = Table(headers: ["setting", "value"], rows: rows(for: config).map { [$0.0, $0.1] })
+        return Listing(table: table, json: config)
+    }
+
+    static func rows(for config: E9Config) -> [(String, String)] {
+        var rows = (config.buttons ?? [:]).sorted { (Int($0.key) ?? 0) < (Int($1.key) ?? 0) }.map { ("button.\($0.key)", $0.value) }
+        rows += (config.macros ?? [:]).sorted { $0.key < $1.key }.map { name, macro in
+            ("macro.\(name)", "\(macro.mode.rawValue)\(macro.mode == .repeat ? "(\(macro.count ?? 1))" : "") \(macro.steps.joined(separator: " "))")
+        }
+        if let dpi = config.dpi {
+            rows += [("dpi.stages", dpi.stages.map(String.init).joined(separator: ",")), ("dpi.active-stage", String(dpi.activeStage))]
+        }
+        rows += [
+            ("polling-rate", config.pollingRate.map(String.init)), ("lift-off", config.liftOffMillimetres.map(String.init)),
+            ("lighting", config.lighting), ("power.sleep-minutes", config.power.map { String($0.sleepMinutes) }),
+            ("power.wake-on-move", config.power.map { onOff($0.wakeOnMove) }),
+            ("power.lights-off-while-moving", config.power.map { onOff($0.lightsOffWhileMoving) }),
+            ("sensor.angle-snap", config.sensor.map { onOff($0.angleSnap) }),
+            ("sensor.motion-sync", config.sensor.map { onOff($0.motionSync) }),
+            ("sensor.ripple-control", config.sensor.map { onOff($0.rippleControl) }),
+        ].compactMap { key, value in value.map { (key, $0) } }
+        return rows
+    }
+
+    private static func onOff(_ enabled: Bool) -> String {
+        enabled ? "on" : "off"
     }
 }

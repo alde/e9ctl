@@ -73,7 +73,7 @@ public struct ConfigPlanner {
     private func macroCode(_ macro: MacroConfig, button: Int) throws -> [UInt8] {
         let count = macro.count ?? 1
         guard macro.mode != .repeat || Self.repeatCountRange.contains(count) else {
-            throw ParseError("macro repeat count must be \(Self.repeatCountRange)")
+            throw ParseError("macro repeat count must be \(Self.repeatCountRange.text)")
         }
         return ButtonFunction.macroCode(slot: ButtonLayout.macroSlot(for: button), mode: macro.mode, repeatCount: UInt8(count))
     }
@@ -93,10 +93,12 @@ public struct ConfigPlanner {
             throw ParseError("DPI needs 1–\(SettingsCommands.maxDPIStages) stages")
         }
         if let bad = dpi.stages.first(where: { !allowed.contains($0) || $0 % sensor.dpiStep != 0 }) {
-            throw ParseError("DPI \(bad) must be a multiple of \(sensor.dpiStep) within \(allowed)")
+            throw ParseError("DPI \(bad) must be a multiple of \(sensor.dpiStep) within \(allowed.text)")
         }
-        guard dpi.stages.indices.contains(dpi.active) else { throw ParseError("active DPI stage is out of range") }
-        return SettingsCommands.dpi(stages: dpi.stages, active: dpi.active, sensor: sensor)
+        guard (1...dpi.stages.count).contains(dpi.activeStage) else {
+            throw ParseError("active DPI stage must be 1–\(dpi.stages.count)")
+        }
+        return SettingsCommands.dpi(stages: dpi.stages, active: dpi.activeStage - 1, sensor: sensor)
     }
 
     private func pollingRateCommand(_ hertz: Int) throws -> Command {
@@ -123,7 +125,7 @@ public struct ConfigPlanner {
 
     private func powerCommand(_ power: PowerConfig) throws -> Command {
         guard Self.sleepMinutesRange.contains(power.sleepMinutes) else {
-            throw ParseError("sleep must be \(Self.sleepMinutesRange) minutes")
+            throw ParseError("sleep must be \(Self.sleepMinutesRange.text) minutes")
         }
         return SettingsCommands.power(
             sleepMinutes: power.sleepMinutes, wakeOnMove: power.wakeOnMove, lightsOffWhileMoving: power.lightsOffWhileMoving)
@@ -143,4 +145,9 @@ public struct PlannedSection: Equatable, Sendable {
         self.name = name
         self.commands = commands
     }
+}
+
+private extension ClosedRange where Bound == Int {
+    /// Human form for messages, e.g. "1–20", not Swift's "1...20".
+    var text: String { "\(lowerBound)–\(upperBound)" }
 }

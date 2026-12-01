@@ -7,7 +7,7 @@ struct E9ctlCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "e9ctl",
         abstract: "Configure the SOLAKAKA E9 MMO mouse on macOS.",
-        subcommands: [Get.self, Apply.self, Defaults.self, Reset.self]
+        subcommands: [Get.self, SetCommand.self, Apply.self, Defaults.self, Reset.self]
     )
 }
 

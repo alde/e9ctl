@@ -12,7 +12,8 @@ TEST_FLAGS := --build-system native \
 	-Xlinker -rpath -Xlinker $(DEVELOPER_DIR)/Library/Developer/usr/lib
 endif
 
-PREFIX ?= /usr/local
+# ~/.local/bin is user-writable and conventionally on PATH, so no sudo is needed.
+PREFIX ?= $(HOME)/.local
 
 .PHONY: build test release install
 
@@ -26,4 +27,5 @@ release:
 	swift build -c release
 
 install: release
+	install -d $(PREFIX)/bin
 	install -m 755 .build/release/e9ctl $(PREFIX)/bin/e9ctl

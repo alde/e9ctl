@@ -30,7 +30,7 @@ public struct E9Config: Codable, Equatable, Sendable {
     public static let vendorDefaults = E9Config(
         buttons: Dictionary(uniqueKeysWithValues: ButtonLayout.defaults.map { (String($0.key), $0.value.configText) }),
         macros: [:],
-        dpi: DPIConfig(stages: [800, 1200, 1600, 2400, 3200, 6400], active: 1),
+        dpi: DPIConfig(stages: [800, 1200, 1600, 2400, 3200, 6400], activeStage: 2),
         pollingRate: 1000,
         liftOffMillimetres: 2,
         lighting: "colorful-streaming",
@@ -54,12 +54,12 @@ public struct MacroConfig: Codable, Equatable, Sendable {
 
 public struct DPIConfig: Codable, Equatable, Sendable {
     public var stages: [Int]
-    /// Zero-based index of the stage to start on.
-    public var active: Int
+    /// The stage to start on, counting from 1 as `get status` does.
+    public var activeStage: Int
 
-    public init(stages: [Int], active: Int) {
+    public init(stages: [Int], activeStage: Int) {
         self.stages = stages
-        self.active = active
+        self.activeStage = activeStage
     }
 }
 

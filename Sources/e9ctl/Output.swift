@@ -29,10 +29,15 @@ struct ItemList<Item: Encodable>: Encodable {
     let items: [Item]
 }
 
-func printJSON(_ value: any Encodable) throws {
+/// One JSON style for everything e9ctl prints or saves.
+func encodeJSON(_ value: any Encodable) throws -> Data {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-    print(String(decoding: try encoder.encode(value), as: UTF8.self))
+    return try encoder.encode(value)
+}
+
+func printJSON(_ value: any Encodable) throws {
+    print(String(decoding: try encodeJSON(value), as: UTF8.self))
 }
 
 func hex(_ bytes: [UInt8]) -> String {

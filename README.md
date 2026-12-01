@@ -6,7 +6,7 @@ installer and a WebHID page; this talks to the same onboard memory directly.
 ## Build
 
 ```bash
-make install        # release build into /usr/local/bin (PREFIX=... to change)
+make install        # release build into ~/.local/bin (PREFIX=... to change)
 make test
 ```
 
@@ -20,18 +20,34 @@ Privacy & Security → Input Monitoring.
 ## Use
 
 ```bash
-e9ctl get status                  # what the mouse reports: DPI stage, polling rate, sensor
-e9ctl get buttons                 # button numbers and factory functions
-e9ctl get functions               # what a button can do
-e9ctl get keys                    # key names for key:<chord> and macros
+e9ctl set lighting meteor-shower      # or: set lighting 6
+e9ctl set polling-rate 1000
+e9ctl set dpi 800,1600,3200 --active-stage 2
+e9ctl set button 3 key:⇧⌘4
+e9ctl set sleep 10
+e9ctl get status                      # what the mouse reports: DPI stage, polling rate, sensor
+e9ctl get config                      # what e9ctl last wrote to the mouse
+e9ctl get buttons                     # button numbers and factory functions
+e9ctl get functions                   # what a button can do
+e9ctl get keys                        # key names for key:<chord> and macros
 e9ctl get lighting-modes
-e9ctl defaults > e9.json          # vendor defaults as a starting point
-e9ctl apply -f e9.json --dry-run  # validate against the mouse, write nothing
-e9ctl apply -f e9.json            # write to onboard memory
-e9ctl reset --yes                 # factory reset
+e9ctl apply -f e9.json                # write a whole config file
+e9ctl apply                           # rewrite the saved config, e.g. after a reset
+e9ctl reset --yes                     # factory reset
 ```
 
+`set` and `apply` accept `--dry-run`. `e9ctl set --help` lists every setting.
 Settings live in the mouse, so `e9ctl` is only needed when changing them.
+
+### The saved config
+
+The mouse cannot report its button map or DPI stages back, and takes the
+button map, power and sensor settings only as a whole. So e9ctl keeps a record
+of what it wrote in `~/.config/e9ctl/config.json` (or `$XDG_CONFIG_HOME`).
+`set button 3 ...` changes button 3 and rewrites the others from that record,
+not from factory defaults. Every successful `set` and `apply` updates it,
+section by section. If you change the mouse with another tool, run
+`e9ctl apply -f` with a full config to bring the record back in line.
 
 ## Output
 
@@ -63,6 +79,8 @@ ignore them.
 
 ## Config
 
+`e9ctl defaults > e9.json` prints the factory settings as a starting point.
+
 Every section is optional; only present sections are written.
 
 ```json
@@ -76,7 +94,7 @@ Every section is optional; only present sections are written.
   "macros": {
     "burst": { "mode": "repeat", "count": 3, "steps": ["tap:1@40", "tap:2@40"] }
   },
-  "dpi": { "stages": [800, 1600, 3200], "active": 1 },
+  "dpi": { "stages": [800, 1600, 3200], "activeStage": 2 },
   "pollingRate": 1000,
   "liftOffMillimetres": 1,
   "lighting": "breathing",
