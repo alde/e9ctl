@@ -45,10 +45,19 @@ public struct MacroConfig: Codable, Equatable, Sendable {
     public var count: Int?
     public var steps: [String]
 
-    public init(mode: MacroMode = .once, count: Int? = nil, steps: [String]) {
+    public init(mode: MacroMode = .repeat, count: Int? = nil, steps: [String]) {
         self.mode = mode
         self.count = count
         self.steps = steps
+    }
+
+    /// `mode` may be left out of a config file; it then plays the macro `count` times (once by default).
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            mode: try container.decodeIfPresent(MacroMode.self, forKey: .mode) ?? .repeat,
+            count: try container.decodeIfPresent(Int.self, forKey: .count),
+            steps: try container.decode([String].self, forKey: .steps))
     }
 }
 

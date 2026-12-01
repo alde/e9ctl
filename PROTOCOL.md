@@ -63,7 +63,7 @@ keeps the report ID in feature reads). The driver retries three times, pausing 1
 | `40 n 00` | DPI: 1 cycle, 2 up, 3 down |
 | `60 00 00` | disabled |
 | `60 04 00` | lighting toggle |
-| `90 mode<<4\|button repeat` | macro: mode 1 once, 2 repeat `repeat` times, 4 loop |
+| `90 mode<<4\|button repeat` | macro: mode 1 until the button is released, 2 `repeat` times, 4 until any key is pressed |
 
 Macro button IDs must fit a nibble: buttons 16 and 17 (wheel) become 13 and 14.
 

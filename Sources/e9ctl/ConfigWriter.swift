@@ -12,8 +12,11 @@ struct ConfigWriter {
     let store: ConfigStore
 
     func run(_ config: E9Config) throws {
-        let result = dryRun ? try plan(config) : try write(config)
-        if !dryRun { try store.record(config, sections: result.sections.map(\.name)) }
+        guard !dryRun else { return try plan(config).print(as: output) }
+        // Read the saved config before touching the mouse, so a broken file stops us first.
+        let saved = try store.load()
+        let result = try write(config)
+        try store.save(saved.merging(config.restricted(to: Set(result.sections.map(\.name)))))
         try result.print(as: output)
         if let failure = result.failure { throw failure }
     }

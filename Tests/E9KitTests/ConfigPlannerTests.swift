@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import E9Kit
 
@@ -72,6 +73,22 @@ struct ConfigPlannerTests {
     @Test func chordsCombineModifierBits() throws {
         #expect(try ButtonFunction(parsing: "key:cmd+shift+4") == .key(modifiers: 0x0A, usage: 0x21))
         #expect(try ButtonFunction(parsing: "key:ctrl") == .key(modifiers: 0x01, usage: 0))
+    }
+
+    @Test(arguments: [
+        (MacroConfig(steps: ["tap:a"]), [UInt8](arrayLiteral: 0x90, 0x23, 0x01)),
+        (MacroConfig(mode: .whileHeld, steps: ["tap:a"]), [0x90, 0x13, 0x00]),
+        (MacroConfig(mode: .untilKeyPress, steps: ["tap:a"]), [0x90, 0x43, 0x00]),
+    ])
+    func macroModesUseTheFirmwareCodes(_ macro: MacroConfig, _ code: [UInt8]) throws {
+        let commands = try plan(E9Config(buttons: ["3": "macro:m"], macros: ["m": macro]))
+        // Button 3's code is the third 3-byte slot after the packet marker.
+        #expect(Array(commands[0].arguments[7...9]) == code)
+    }
+
+    @Test func macroModeMayBeLeftOutOfAConfigFile() throws {
+        let macro = try JSONDecoder().decode(MacroConfig.self, from: Data(#"{"steps": ["tap:a"]}"#.utf8))
+        #expect(macro == MacroConfig(mode: .repeat, steps: ["tap:a"]))
     }
 
     @Test func macroOnWheelButtonUsesRemappedSlot() throws {

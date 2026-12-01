@@ -112,7 +112,9 @@ back, so when `buttons` is present, any button you leave out reverts to its
 default. Button 13 (left click) cannot be remapped, and button 14 cannot run
 macros; the vendor driver enforces the same.
 
-Macro modes: `once`, `repeat` (with `count`), `loop`. Steps are `down:<key>`,
+Macro modes: `repeat` (the default; plays `count` times, default 1), `while-held`
+(plays until the button is released) and `until-key-press` (plays until any key
+is pressed). Steps are `down:<key>`,
 `up:<key>`, `tap:<key>`, `wheel:up|down`, each with an optional `@<ms>` pause
 afterwards (max 4095).
 
@@ -123,8 +125,8 @@ afterwards (max 4095).
   acknowledges it anyway. `e9ctl` starts each run at a random number, so roughly
   one run in 256 may have its first command dropped. Re-running `apply` is
   harmless.
-- Verified on hardware: polling rate (written, read back via `get status`,
-  restored) and button remapping (side button 1 to F13, confirmed from the
-  mouse's keyboard reports, restored). Lighting has only been written with its
-  current value. DPI, power, sensor tuning and macros follow the vendor code but
-  have not yet been tried on a real mouse.
+- Verified on a real E9 (wired), by reading the mouse's status back or watching
+  its output: polling rate, lighting mode, DPI stage values and active stage,
+  button remapping, macros (keys and delays), sleep time and wake-on-move.
+  Lift-off distance, angle snap, motion sync and ripple control are accepted by
+  the mouse, but their effect has not been measured. The 2.4G dongle is untested.

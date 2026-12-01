@@ -6,15 +6,20 @@ public struct ParseError: Error, Equatable, CustomStringConvertible {
     }
 }
 
+/// How a macro plays, named after the vendor driver's descriptions
+/// ("runs until key release", "runs specified times", "runs until any key pressed").
 public enum MacroMode: String, Codable, Sendable {
-    case once, `repeat`, loop
+    case whileHeld = "while-held"
+    /// Plays `count` times; a count of 1 plays it once.
+    case `repeat`
+    case untilKeyPress = "until-key-press"
 
     /// High nibble of the macro function code's second byte.
     var wireValue: UInt8 {
         switch self {
-        case .once: return 1
+        case .whileHeld: return 1
         case .repeat: return 2
-        case .loop: return 4
+        case .untilKeyPress: return 4
         }
     }
 }

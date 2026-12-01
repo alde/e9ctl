@@ -22,14 +22,34 @@ struct ConfigStore {
     /// The saved config, or an empty one if nothing has been saved yet.
     func load() throws -> E9Config {
         guard exists else { return E9Config() }
-        return try JSONDecoder().decode(E9Config.self, from: Data(contentsOf: url))
+        do {
+            return try JSONDecoder().decode(E9Config.self, from: Data(contentsOf: url))
+        } catch let error as DecodingError {
+            throw ConfigStoreError.unreadable(path: url.path, reason: error)
+        }
     }
 
-    /// Records sections that reached the mouse, replacing those sections in the file.
-    func record(_ config: E9Config, sections: [PlannedSection.Name]) throws {
-        guard !sections.isEmpty else { return }
-        let updated = try load().merging(config.restricted(to: Set(sections)))
+    func save(_ config: E9Config) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try encodeJSON(updated).write(to: url, options: .atomic)
+        try encodeJSON(config).write(to: url, options: .atomic)
+    }
+}
+
+enum ConfigStoreError: Error, CustomStringConvertible {
+    case unreadable(path: String, reason: DecodingError)
+
+    var description: String {
+        switch self {
+        case let .unreadable(path, reason):
+            let detail: String
+            switch reason {
+            case let .dataCorrupted(context), let .keyNotFound(_, context), let .typeMismatch(_, context), let .valueNotFound(_, context):
+                let location = context.codingPath.map(\.stringValue).joined(separator: ".")
+                detail = location.isEmpty ? context.debugDescription : "\(location): \(context.debugDescription)"
+            @unknown default:
+                detail = "\(reason)"
+            }
+            return "The saved config at \(path) is invalid (\(detail)). Fix or delete it; nothing was written."
+        }
     }
 }
